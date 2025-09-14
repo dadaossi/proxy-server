@@ -1,0 +1,151 @@
+# =============================================================================
+# 服务器配置
+# =============================================================================
+server:
+  port: 8080  # 服务器端口，默认8080，可选值：任意可用端口
+
+# =============================================================================
+# Spring框架配置
+# =============================================================================
+spring:
+  # 数据源配置
+  datasource:
+    url: jdbc:h2:mem:rc;MODE=PostgreSQL;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false;DB_CLOSE_ON_EXIT=FALSE;INIT=CREATE SCHEMA IF NOT EXISTS QUARTZ
+    username: sa  # H2数据库用户名，默认sa
+    password: ""  # H2数据库密码，默认空字符串
+
+  hikari:
+    maximum-pool-size: 60      # 最大连接数，默认10，建议略大于并发线程数
+    minimum-idle: 20           # 最小空闲连接数，默认等于maximum-pool-size
+    connection-timeout: 30000  # 连接超时时间(毫秒)，默认30000(30秒)
+    idle-timeout: 600000       # 空闲连接超时时间(毫秒)，默认600000(10分钟)
+    max-lifetime: 1800000      # 连接最大生命周期(毫秒)，默认1800000(30分钟)
+
+  # JPA/Hibernate配置
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  sql:
+    init:
+      mode: always
+      continue-on-error: true  # 遇到错误时是否继续，默认false
+      platform: h2  # 数据库平台，可选值：h2|mysql|postgresql|oracle等
+
+
+  # H2控制台配置
+  h2:
+    console:
+      enabled: true  # 是否启用H2控制台，默认false，生产环境必须设为false
+      path: /h2-console  # 控制台访问路径，默认/h2-console
+      settings:
+        web-allow-others: false  # 是否允许外部访问，默认false，仅本地调试用
+
+  # Quartz调度器配置
+  quartz:
+    # 作业存储类型，可选值：memory|jdbc
+    # memory: 内存存储，重启后丢失
+    # jdbc: 数据库存储，支持持久化和集群
+    job-store-type: memory
+
+
+# =============================================================================
+# Spring Boot Actuator监控配置
+# =============================================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        # 暴露的监控端点，可选值：health|info|metrics|prometheus|env|beans等
+        # health: 健康检查端点
+        # info: 应用信息端点
+        # metrics: 指标端点
+        # prometheus: Prometheus格式指标端点
+        include: health,info,metrics,prometheus
+
+# =============================================================================
+# 任务调度系统配置
+# =============================================================================
+task:
+  # 重试配置
+  # 支持多种退避策略,此处配置的为默认值,可以在提交任务时覆盖
+  retry:
+    maxRetryCount: 5           # 最大重试次数，默认3，范围：0-10
+    baseIntervalMs: 1000       # 基础重试间隔(毫秒)，默认1000
+    maxIntervalMs: 30000       # 最大重试间隔(毫秒)，默认30000
+    jitterFactor: 0.5          # 抖动因子，默认0.1，范围：0.0-1.0
+    # 重试策略，可选值：fixed|exponential|linear
+    # fixed: 固定间隔重试
+    # exponential: 指数退避重试
+    # linear: 线性增长重试
+    strategy: exponential
+    minRetrySeconds: 1         # 最小重试间隔(秒)，默认1
+
+  # 租约配置
+  lease:
+    ttlMs: 60000              # 租约生存时间(毫秒)，默认60000(1分钟)
+    heartbeatMs: 10000        # 心跳间隔(毫秒)，默认10000(10秒)
+    schedulingTtlMs: 120000   # 调度租约生存时间(毫秒)，默认120000(2分钟)
+
+  # 并发配置
+  concurrency:
+    httpWorkers: 40            # HTTP工作线程数，默认4，建议根据CPU核数调整
+    callbackWorkers: 20        # 回调工作线程数，默认2
+    maxConcurrentRequests: 100 # 最大并发HTTP请求数，默认100
+    connectionPoolSize: 200   # HTTP连接池大小，默认200
+
+  # 队列配置
+  queue:
+    capacity: 1000            # LocalTask调度器内存队列容量，默认1000
+
+  # 扫描配置
+  scan:
+    pageSize: 100             # LocalTask调度器扫库循环分页大小，默认100
+
+  # 执行配置
+  execution:
+    leaseSeconds: 300         # LocalTask调度器执行租约时间(秒)，默认300(5分钟)
+    defaultTimeoutMs: 30000   # LocalTask调度器默认超时时间(毫秒)，默认30000(30秒)
+
+  # 延迟配置
+  delay:
+    queueFullBackoffSeconds: 1      # LocalTask调度器队列满时的退避时间(秒)，默认1
+    executorSaturatedBackoffMs: 100 # LocalTask调度器异步任务线程池饱和时的退避时间(毫秒)，默认100
+
+  # 限流配置
+  rateLimit:
+    # 限流模式，可选值：none|concurrency|token|concurrency+token
+    # 此处配置的为默认值,可以在提交任务时覆盖
+    # none: 不限流
+    # concurrency: 并发限流
+    # token: 令牌桶限流
+    # concurrency+token: 并发+令牌桶限流
+    limiterMode: none
+    permitsPerSecond: 100     # 每秒允许的请求数，默认100
+    perHostMaxConcurrent: 100 # 每个主机的最大并发请求数，默认100
+    limitedRetrySeconds: 1    # 限流后的重试间隔(秒)，默认1
+
+  # 调度器配置
+  scheduler:
+    # 调度器类型，可选值：local|quartz
+    # local: 本地内存调度器，适合单机部署
+    # quartz: Quartz调度器，支持持久化和集群部署
+    type: quartz
+
+# =============================================================================
+# HTTP执行器配置
+# =============================================================================
+http:
+  # HTTP执行器类型，可选值：webflux|webclient|okhttp|apache
+  # webflux: Spring WebFlux响应式HTTP客户端（推荐，支持异步）
+  # webclient: Spring WebClient（同步模式）
+  # okhttp: OkHttp客户端
+  # apache: Apache HttpClient
+  executor: webflux
+
+
+
